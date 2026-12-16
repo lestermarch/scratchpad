@@ -32,7 +32,9 @@ fn parse_post(filename: &str, source: &str) -> Result<Post> {
         return Err(format!("{filename}: expected YYYY-MM-DD-slug.md").into());
     }
     let slug = &stem[11..];
-    if !slug.bytes().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == b'-')
+    if !slug
+        .bytes()
+        .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == b'-')
         || slug.starts_with('-')
         || slug.ends_with('-')
         || slug.contains("--")
@@ -63,7 +65,10 @@ fn valid_date(date: &str) -> bool {
     if b.len() != 10
         || b[4] != b'-'
         || b[7] != b'-'
-        || !b.iter().enumerate().all(|(i, c)| i == 4 || i == 7 || c.is_ascii_digit())
+        || !b
+            .iter()
+            .enumerate()
+            .all(|(i, c)| i == 4 || i == 7 || c.is_ascii_digit())
     {
         return false;
     }
@@ -86,7 +91,12 @@ fn safe_url(url: &str) -> bool {
     if url.chars().any(|c| c.is_control() || c == '\\') {
         return false;
     }
-    match url.split(['/', '?', '#']).next().unwrap_or("").split_once(':') {
+    match url
+        .split(['/', '?', '#'])
+        .next()
+        .unwrap_or("")
+        .split_once(':')
+    {
         Some((scheme, _)) => ["http", "https", "mailto"]
             .iter()
             .any(|allowed| scheme.eq_ignore_ascii_case(allowed)),
@@ -99,10 +109,7 @@ fn render_markdown(source: &str, relative_base: &str) -> String {
         if !safe_url(&url) {
             return pulldown_cmark::CowStr::from("#".to_owned());
         }
-        if !relative_base.is_empty()
-            && !url.starts_with(['/', '#', '?'])
-            && !url.contains(':')
-        {
+        if !relative_base.is_empty() && !url.starts_with(['/', '#', '?']) && !url.contains(':') {
             format!("{relative_base}{url}").into()
         } else {
             url.into_string().into()
@@ -110,13 +117,23 @@ fn render_markdown(source: &str, relative_base: &str) -> String {
     };
     let events = Parser::new_ext(source, Options::ENABLE_STRIKETHROUGH).map(|event| match event {
         Event::Html(text) | Event::InlineHtml(text) => Event::Text(text),
-        Event::Start(Tag::Link { link_type, dest_url, title, id }) => Event::Start(Tag::Link {
+        Event::Start(Tag::Link {
+            link_type,
+            dest_url,
+            title,
+            id,
+        }) => Event::Start(Tag::Link {
             link_type,
             dest_url: destination(dest_url),
             title,
             id,
         }),
-        Event::Start(Tag::Image { link_type, dest_url, title, id }) => Event::Start(Tag::Image {
+        Event::Start(Tag::Image {
+            link_type,
+            dest_url,
+            title,
+            id,
+        }) => Event::Start(Tag::Image {
             link_type,
             dest_url: destination(dest_url),
             title,
@@ -139,8 +156,18 @@ fn escape(text: &str) -> String {
 
 fn display_date(date: &str) -> String {
     let months = [
-        "January", "February", "March", "April", "May", "June",
-        "July", "August", "September", "October", "November", "December",
+        "January",
+        "February",
+        "March",
+        "April",
+        "May",
+        "June",
+        "July",
+        "August",
+        "September",
+        "October",
+        "November",
+        "December",
     ];
     let month = date[5..7].parse::<usize>().unwrap() - 1;
     format!("{} {} {}", &date[8..], months[month], &date[..4])
@@ -151,11 +178,18 @@ fn page(posts: &[Post], current: usize, home: bool) -> String {
     let root = if home { "./" } else { "../../" };
     let mut archive = String::new();
     for (index, item) in posts.iter().enumerate() {
-        let selected = if index == current { " aria-current=\"page\"" } else { "" };
+        let selected = if index == current {
+            " aria-current=\"page\""
+        } else {
+            ""
+        };
         let _ = write!(
             archive,
             "<li><a href=\"{root}posts/{}/\"{selected}><time datetime=\"{}\">{}</time><span>{}</span></a></li>",
-            item.slug, item.date, display_date(&item.date), escape(&item.title)
+            item.slug,
+            item.date,
+            display_date(&item.date),
+            escape(&item.title)
         );
     }
     let mut neighbours = String::new();
@@ -163,7 +197,8 @@ fn page(posts: &[Post], current: usize, home: bool) -> String {
         let _ = write!(
             neighbours,
             "<a href=\"{root}posts/{}/\"><span>Older note</span>{}</a>",
-            older.slug, escape(&older.title)
+            older.slug,
+            escape(&older.title)
         );
     }
     if current > 0 {
@@ -171,7 +206,8 @@ fn page(posts: &[Post], current: usize, home: bool) -> String {
         let _ = write!(
             neighbours,
             "<a href=\"{root}posts/{}/\"><span>Newer note</span>{}</a>",
-            newer.slug, escape(&newer.title)
+            newer.slug,
+            escape(&newer.title)
         );
     }
     format!(
@@ -221,7 +257,14 @@ fn page(posts: &[Post], current: usize, home: bool) -> String {
         site = escape(SITE_TITLE),
         date = post.date,
         display_date = display_date(&post.date),
-        body = render_markdown(&post.body, &if home { format!("posts/{}/", post.slug) } else { String::new() }),
+        body = render_markdown(
+            &post.body,
+            &if home {
+                format!("posts/{}/", post.slug)
+            } else {
+                String::new()
+            }
+        ),
         count = posts.len(),
     )
 }
@@ -234,7 +277,10 @@ fn build(root: &Path) -> Result<usize> {
         if path.extension().is_none_or(|ext| ext != "md") || !path.is_file() {
             continue;
         }
-        let filename = path.file_name().and_then(|s| s.to_str()).ok_or("Invalid UTF-8 filename")?;
+        let filename = path
+            .file_name()
+            .and_then(|s| s.to_str())
+            .ok_or("Invalid UTF-8 filename")?;
         let post = parse_post(filename, &fs::read_to_string(&path)?)?;
         if !slugs.insert(post.slug.clone()) {
             return Err(format!("Duplicate slug: {}", post.slug).into());
@@ -301,13 +347,25 @@ mod tests {
         for date in ["2024-02-29", "2000-02-29", "2026-12-16"] {
             assert!(valid_date(date), "{date}");
         }
-        for date in ["1900-02-29", "2026-02-29", "2026-04-31", "0000-01-01", "2026-00-01"] {
+        for date in [
+            "1900-02-29",
+            "2026-02-29",
+            "2026-04-31",
+            "0000-01-01",
+            "2026-00-01",
+        ] {
             assert!(!valid_date(date), "{date}");
         }
         for name in [
-            "2026-12-16-.md", "2026-12-16-Bad.md", "2026-12-16-a--b.md",
-            "2026-12-16-../bad.md", "2026-12-16--bad.md", "2026-12-16-bad-.md",
-            "2026-02-30-note.md", "not-a-date.md", "2026-12-\u{00e9}\u{00e9}-note.md",
+            "2026-12-16-.md",
+            "2026-12-16-Bad.md",
+            "2026-12-16-a--b.md",
+            "2026-12-16-../bad.md",
+            "2026-12-16--bad.md",
+            "2026-12-16-bad-.md",
+            "2026-02-30-note.md",
+            "not-a-date.md",
+            "2026-12-\u{00e9}\u{00e9}-note.md",
         ] {
             assert!(parse_post(name, "# Title\nBody").is_err(), "{name}");
         }
@@ -338,11 +396,16 @@ mod tests {
     fn builds_latest_home_sorted_archive_and_nested_links() {
         let fixture = Fixture::new();
         fixture.post("2026-01-01-older.md", "# Older\nOld body.");
-        fixture.post("2026-12-16-newer.md", "# Newer\n[Older](../older/)\n\n![Photo](photo.jpg)");
+        fixture.post(
+            "2026-12-16-newer.md",
+            "# Newer\n[Older](../older/)\n\n![Photo](photo.jpg)",
+        );
         assert_eq!(build(&fixture.0).unwrap(), 2);
         let home = fs::read_to_string(fixture.0.join("dist/index.html")).unwrap();
         assert!(home.contains("<h1>Newer</h1>"));
-        assert!(home.find("<span>Newer</span>").unwrap() < home.find("<span>Older</span>").unwrap());
+        assert!(
+            home.find("<span>Newer</span>").unwrap() < home.find("<span>Older</span>").unwrap()
+        );
         assert!(home.contains("href=\"./posts/older/\""));
         assert!(home.contains("href=\"posts/newer/../older/\""));
         assert!(home.contains("src=\"posts/newer/photo.jpg\""));
@@ -362,8 +425,16 @@ mod tests {
         build(&fixture.0).unwrap();
         let original = fs::read(fixture.0.join("dist/index.html")).unwrap();
         fixture.post("2026-12-17-note.md", "# Duplicate\nBody.");
-        assert!(build(&fixture.0).unwrap_err().to_string().contains("Duplicate slug"));
-        assert_eq!(fs::read(fixture.0.join("dist/index.html")).unwrap(), original);
+        assert!(
+            build(&fixture.0)
+                .unwrap_err()
+                .to_string()
+                .contains("Duplicate slug")
+        );
+        assert_eq!(
+            fs::read(fixture.0.join("dist/index.html")).unwrap(),
+            original
+        );
     }
 
     #[test]
