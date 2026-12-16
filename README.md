@@ -77,17 +77,24 @@ cargo test --locked
 ```
 
 The GitHub Actions workflow runs these checks and generates a `site` artifact
-on pushes and pull requests. Artifacts expire after seven days and follow the
-private repository's access controls. Actions usage and artifact storage are
-subject to the account's plan and billing settings.
+on pushes to `main` and pull requests. Preview artifacts expire after seven
+days and are accessible to repository readers. Actions usage and artifact
+storage are subject to the account's plan and billing settings.
 
 ## Hosting
 
-Nothing is published automatically. Repository privacy does not make a hosted
-website private: enabling ordinary static hosting can make every generated
-post publicly readable. Choose the audience before deploying.
+The site is published at <https://lestermarch.github.io/scratchpad/>.
+Both this repository and the website are public.
 
-To publish, upload the contents of `dist/` to a static host. There is no
-application compute to run. Free-tier eligibility, bandwidth, and private-repo
-support depend on the provider and account plan; a custom domain is optional.
-GitHub Pages from a private repository may require a paid GitHub plan.
+Every push to `main` builds and checks the site, then deploys `dist/` using
+GitHub Pages. Pull requests never deploy. You can also publish the current
+`main` branch through the workflow's **Run workflow** button in GitHub Actions.
+The Pages source under **Settings > Pages** is **GitHub Actions**.
+
+Publishing permissions are restricted to the deployment job, which uses the
+`github-pages` environment. No deployment secrets or application servers are
+required. All Markdown files in `posts/`, including starter posts and future
+dates, become publicly readable after a successful deployment.
+
+GitHub Pages for this public repository does not require a paid GitHub plan,
+subject to GitHub's usage limits. A custom domain is optional.
